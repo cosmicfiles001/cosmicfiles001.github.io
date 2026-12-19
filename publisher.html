@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cosmic Files Publisher</title><link rel="icon" href="logo.png">
+<style>*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#07060d;color:#e8e6f0}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #222;background:#0d0b16}header img{width:38px;height:38px;border-radius:50%}header b{font-size:18px;letter-spacing:1px}header .s{margin-left:auto;color:#999;font-size:13px}
+main{max-width:1040px;margin:0 auto;padding:24px;display:grid;grid-template-columns:320px 1fr;gap:28px}
+.k{background:#13111e;border:1px solid #262338;border-radius:14px;padding:18px}h2{font-size:16px;margin:0 0 12px;color:#fff}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:15px}.p{background:#fe2c55;color:#fff}.y{background:#FFD93B;color:#111}.g{background:#2a2738;color:#fff}.btn:disabled{opacity:.4;cursor:not-allowed}
+.acc{display:flex;align-items:center;gap:12px}.acc img{width:52px;height:52px;border-radius:50%;background:#333}
+video{width:100%;border-radius:12px;background:#000;aspect-ratio:9/16;max-height:520px}
+select,textarea{width:100%;background:#0b0a12;color:#eee;border:1px solid #333;border-radius:10px;padding:10px;font:inherit}textarea{min-height:110px}
+label{display:block;margin:14px 0 6px;font-weight:600;color:#ccc}.row{display:flex;gap:18px;flex-wrap:wrap}.row label{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:500}
+.hint{color:#999;font-size:13px}.msg{margin-top:14px;padding:12px;border-radius:10px;background:#1b2a1b;display:none}.err{background:#3a1717}
+a{color:#FFD93B}.list button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #2c2940;background:#0f0d18;color:#ddd;cursor:pointer}.list button.on{border-color:#FFD93B}
+@media(max-width:800px){main{grid-template-columns:1fr}}</style></head><body>
+<header><img src="logo.png" alt=""><b>COSMIC FILES · Publisher</b><span class="s" id="env"></span></header>
+<main>
+<section>
+ <div class="k" id="accBox"><h2>TikTok account</h2><div id="acc" class="hint">Checking local publishing tool…</div></div>
+ <div class="k" style="margin-top:18px"><h2>Our videos</h2><div class="list" id="list"></div></div>
+</section>
+<section class="k" id="post" style="display:none">
+ <h2>Post to TikTok</h2>
+ <div style="display:grid;grid-template-columns:240px 1fr;gap:20px">
+  <video id="vid" controls playsinline></video>
+  <div>
+   <label for="cap">Caption</label><textarea id="cap" maxlength="2200"></textarea>
+   <label for="priv">Who can view this video</label>
+   <select id="priv"><option value="" selected disabled>Select privacy level</option></select>
+   <label>Allow users to</label>
+   <div class="row"><label><input type="checkbox" id="c_com"> Comment</label><label><input type="checkbox" id="c_duet"> Duet</label><label><input type="checkbox" id="c_stitch"> Stitch</label></div>
+   <label><input type="checkbox" id="disc"> Disclose video content</label>
+   <div class="hint" id="discHint" style="display:none">This video promotes our own channel ("Your brand"). It will be labeled as "Promotional content".</div>
+   <p class="hint">By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Music Usage Confirmation</a>. This video contains AI-generated narration and will be labeled as AI-generated content.</p>
+   <div class="row"><button class="btn p" id="go" disabled>Post</button><button class="btn g" id="draft">Send to TikTok inbox (draft)</button></div>
+   <div class="msg" id="msg"></div>
+  </div>
+ </div>
+</section>
+</main>
+<script>
+const API='http://127.0.0.1:8765';let creator=null,sel=null;
+const $=i=>document.getElementById(i);
+async function j(p,o){const r=await fetch(API+p,o);const d=await r.json();if(!r.ok)throw new Error(d.hata||r.status);return d}
+function show(t,err){const m=$('msg');m.style.display='block';m.className='msg'+(err?' err':'');m.textContent=t}
+async function init(){
+ try{const s=await j('/api/durum');$('env').textContent='Environment: '+s.ortam;
+  if(!s.bagli){$('acc').innerHTML='<p>Connect our TikTok account to publish.</p><button class="btn p" id="login">Continue with TikTok</button>';$('login').onclick=login;return}
+  const h=await j('/api/hesap');creator=h.creator;const u=h.kullanici;
+  $('acc').innerHTML='<div class="acc"><img src="'+(creator.creator_avatar_url||u.avatar_url||'')+'"><div><b>'+(creator.creator_nickname||u.display_name)+'</b><div class="hint">@'+(creator.creator_username||'')+' · connected</div></div></div><p class="hint">Max video length: '+creator.max_video_post_duration_sec+' s</p><button class="btn g" id="relog">Reconnect</button>';
+  $('relog').onclick=login;
+  const pr=$('priv');(creator.privacy_level_options||[]).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent={PUBLIC_TO_EVERYONE:'Everyone',MUTUAL_FOLLOW_FRIENDS:'Friends',FOLLOWER_OF_CREATOR:'Followers',SELF_ONLY:'Only me'}[v]||v;pr.appendChild(o)});
+  [['c_com','comment_disabled'],['c_duet','duet_disabled'],['c_stitch','stitch_disabled']].forEach(([i,k])=>{if(creator[k]){$(i).disabled=true;$(i).parentNode.title='Disabled in your TikTok settings'}});
+  const v=await j('/api/videolar');v.videolar.forEach(x=>{const b=document.createElement('button');b.textContent='#'+String(x.no).padStart(3,'0')+'  '+x.baslik;b.onclick=()=>pick(x,b);$('list').appendChild(b)});
+ }catch(e){$('acc').innerHTML='<p>Local publishing tool is not running.</p><p class="hint">'+e.message+'</p>'}
+}
+async function login(){const d=await j('/api/giris');location.href=d.url}
+function pick(x,b){sel=x;document.querySelectorAll('.list button').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('post').style.display='block';$('vid').src=API+'/video/'+x.id;$('cap').value=x.aciklama;$('msg').style.display='none'}
+$('priv').onchange=()=>$('go').disabled=!$('priv').value;
+$('disc').onchange=()=>$('discHint').style.display=$('disc').checked?'block':'none';
+async function send(tur){if(!sel)return;$('go').disabled=$('draft').disabled=true;show(tur=='taslak'?'Uploading to your TikTok inbox…':'Uploading and publishing…');
+ try{const d=await j('/api/paylas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sel.id,tur:tur,gizlilik:$('priv').value,baslik:$('cap').value,yorum:$('c_com').checked,duet:$('c_duet').checked,stitch:$('c_stitch').checked,ticari:$('disc').checked})});
+  for(;;){await new Promise(r=>setTimeout(r,3000));const s=await j('/api/is?id='+d.is);if(s.durum=='tamam'){show(tur=='taslak'?'✓ Sent to your TikTok inbox. Open TikTok to review and post it.':'✓ Posted. It may take a few minutes for the video to appear on your profile.');break}if(s.durum=='hata'){show('Error: '+s.hata,true);break}}
+ }catch(e){show('Error: '+e.message,true)}$('draft').disabled=false;$('go').disabled=!$('priv').value}
+$('go').onclick=()=>send('yukle');$('draft').onclick=()=>send('taslak');
+init();
+</script></body></html>
