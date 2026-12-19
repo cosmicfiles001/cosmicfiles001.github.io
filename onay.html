@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Onay</title>
+<style>body{margin:0;font:18px system-ui,sans-serif;background:#07060d;color:#eee;text-align:center;padding:30px 16px}h1{font-size:22px}video{width:100%;max-width:360px;border-radius:14px;margin:12px 0;background:#000}button{font-size:20px;font-weight:700;border:0;border-radius:14px;padding:16px 26px;margin:8px;cursor:pointer}.e{background:#FFD93B;color:#111}.h{background:#333;color:#fff}#d{margin-top:18px;font-weight:700}</style></head><body>
+<h1 id="b">Cosmic Files</h1><video id="v" controls playsinline></video><div><button class="e" onclick="k('onay')">✅ Onayla</button><button class="h" onclick="k('red')">❌ Reddet</button></div><div id="d"></div>
+<script>
+const p=new URLSearchParams(location.hash.slice(1));const t=p.get('t'),id=p.get('id');
+document.getElementById('b').textContent=(p.get('n')||'')+' '+(p.get('baslik')||id||'');
+if(p.get('v'))document.getElementById('v').src=p.get('v');else document.getElementById('v').style.display='none';
+async function k(c){const d=document.getElementById('d');if(!t||!id){d.textContent='Bağlantı eksik.';return}
+d.textContent='Gönderiliyor...';try{const r=await fetch('https://ntfy.sh/'+t,{method:'POST',body:c+' '+id});d.textContent=r.ok?(c=='onay'?'✅ Onaylandı, sıraya alındı.':'❌ Reddedildi.'):'Hata: '+r.status}catch(e){d.textContent='Hata: '+e}}
+</script></body></html>
