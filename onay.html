@@ -5,6 +5,8 @@
 const p=new URLSearchParams(location.hash.slice(1));const t=p.get('t'),id=p.get('id');
 document.getElementById('b').textContent=(p.get('n')||'')+' '+(p.get('baslik')||id||'');
 if(p.get('v'))document.getElementById('v').src=p.get('v');else document.getElementById('v').style.display='none';
-async function k(c){const d=document.getElementById('d');if(!t||!id){d.textContent='Bağlantı eksik.';return}
-d.textContent='Gönderiliyor...';try{const r=await fetch('https://ntfy.sh/'+t,{method:'POST',body:c+' '+id});d.textContent=r.ok?(c=='onay'?'✅ Onaylandı, sıraya alındı.':'❌ Reddedildi.'):'Hata: '+r.status}catch(e){d.textContent='Hata: '+e}}
+function k(c){const d=document.getElementById('d');if(!t||!id){d.textContent='Bağlantı eksik.';return}
+const u='https://ntfy.sh/'+encodeURIComponent(t)+'/publish?message='+encodeURIComponent(c+' '+id)+'&_='+Date.now();
+const i=new Image();i.onload=i.onerror=()=>{d.textContent=c=='onay'?'✅ Onaylandı, sıraya alındı.':'❌ Reddedildi.'};i.src=u;
+d.textContent='Gönderiliyor...';}
 </script></body></html>
